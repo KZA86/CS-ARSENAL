@@ -1,0 +1,9 @@
+node_modules/
+local/
+*.sqlite*
+*.db
+.env
+.env.*
+Arsenal-plano*.json
+*.log
+*.zip

@@ -1,6 +1,6 @@
 [English](README.en.md)
 
-# Arsenal
+# Arsenal: planejador de skins e preços de CS2
 
 Monte seu inventário de CS2, compare preços e veja quanto falta investir depois de descontar as skins que você já tem.
 

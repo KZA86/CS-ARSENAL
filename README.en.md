@@ -1,6 +1,6 @@
 [Português](README.md)
 
-# Arsenal
+# Arsenal: CS2 skin and loadout planner
 
 Plan your CS2 loadout, compare prices and see how much you still need to spend after accounting for the skins you own.
 

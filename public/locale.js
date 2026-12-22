@@ -244,7 +244,7 @@ Preço · menor primeiro|Price · lowest first|Precio · menor primero
 Preço · maior primeiro|Price · highest first|Precio · mayor primero
 Raridade · mais rara primeiro|Rarity · rarest first|Rareza · más rara primero
 Raridade · mais comum primeiro|Rarity · most common first|Rareza · más común primero
-Preços a partir de|Starting prices|Precios desde
+Menor e maior preço entre os desgastes|Lowest and highest price across wears|Precio mínimo y máximo entre desgastes
 Ver preços por desgaste|View prices by wear|Precios por desgaste
 Média convertida|Converted average|Media convertida
 Média Steam|Steam average|Media de Steam

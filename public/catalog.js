@@ -54,7 +54,8 @@ async function boot(){
  render();if(!inventory.profile&&!state.simulateOnly)welcome();refreshMarkets()
 }
 const price=k=>byId.get(k)?.stock?0:state.manual[k]??quotes[k]?.value??estimate(k)
-const pretty=k=>(state.manual[k]==null&&outdated(quotes[k])?'⚠ ':'')+(state.manual[k]==null&&!quotes[k]&&estimate(k)!=null?'≈ ':'')+money(price(k))
+const mark=k=>(state.manual[k]==null&&outdated(quotes[k])?'⚠ ':'')+(state.manual[k]==null&&!quotes[k]&&estimate(k)!=null?'≈ ':'')
+const pretty=k=>mark(k)+money(price(k))
 const source=k=>byId.get(k)?.stock?'Padrão':state.manual[k]!=null?'Preço manual':quotes[k]?'Consulta individual Steam · '+quotes[k].date:estimate(k)!=null?marketNames[reference()]+' · '+marketDate(reference()):'Cotação indisponível'
 const image=x=>`<img loading="lazy" alt="" src="${esc(local.has(x.id+'.png')?'/img/'+x.id+'.png':x.img)}" onerror="this.onerror=null;this.style.visibility='hidden'">`
 const short=x=>x.name.split(' | ')[1]||'Vanilla'
@@ -255,12 +256,16 @@ function changeOrder(order){
  listSkins()
 }
 const rarityScale=['Consumer Grade','Industrial Grade','Mil-Spec Grade','Restricted','Classified','Covert','Extraordinary','Contraband']
-function cheapest(x,t){
- return x.wear.map(w=>market(x,w,t)).filter(k=>price(k)!=null).sort((a,b)=>price(a)-price(b))[0]
+function byCost(x,t){
+ return x.wear.map(w=>market(x,w,t)).filter(k=>price(k)!=null).sort((a,b)=>price(a)-price(b))
 }
-function from(x,t){
- const key=cheapest(x,t)
- return key?pretty(key):'Cotação indisponível'
+const cheapest=(x,t)=>byCost(x,t)[0]
+// Lowest and highest price across wears, with the ≈ and ⚠ marks shown once.
+function priceRange(x,t){
+ const keys=byCost(x,t),low=keys[0],high=keys.at(-1)
+ if(!low)return 'Cotação indisponível'
+ if(price(low)===price(high))return pretty(low)
+ return [...new Set([mark(low),mark(high)])].join('')+money(price(low))+' – '+money(price(high))
 }
 const variantFilters=['','','StatTrak™','Souvenir']
 function listSkins(){
@@ -295,9 +300,9 @@ function listSkins(){
  $('list').innerHTML=list.map(s=>{
  let pair=filter?[t]:s.types.slice(0,2)
  if(!filter&&best.has(s))pair=[best.get(s),...s.types.filter(v=>v!==best.get(s))].slice(0,2)
- return btn(`${image(s)}<div><b>${esc(short(s))}</b><span style="color:${s.color}">${s.rarity}</span></div><div class="right">${pair.map(v=>`<span class="${typeClass(v)}">${typeName(v)} · ${from(s,v)}</span>`).join('')}</div>`,"focusId='"+s.id+"';listSkins();if(innerWidth<781)openSkin()",'row '+(s.id===focusId?'active':''))
+ return btn(`${image(s)}<div><b>${esc(short(s))}</b><span style="color:${s.color}">${s.rarity}</span></div><div class="right">${pair.map(v=>`<span class="range ${typeClass(v)}">${typeName(v)} · ${priceRange(s,v)}</span>`).join('')}</div>`,"focusId='"+s.id+"';listSkins();if(innerWidth<781)openSkin()",'row '+(s.id===focusId?'active':''))
  }).join('')||'<p>Nenhuma skin encontrada.</p>'
  let x=byId.get(focusId)
  app.querySelector('.dock .cta').disabled=!x
- $('panel').innerHTML=x?`<small style="color:${x.color}">${x.rarity}</small><h1>${esc(short(x))}</h1>${btn(image(x),'openSkin()','hero')}<p>Preços a partir de</p>${x.types.map(v=>`<div class="flex"><b class="${typeClass(v)}">${v||'Normal'}</b><span class="right">${from(x,v)}</span></div>`).join('')}<p>≈ ${sources()}</p>`:'Ajuste a busca'
+ $('panel').innerHTML=x?`<small style="color:${x.color}">${x.rarity}</small><h1>${esc(short(x))}</h1>${btn(image(x),'openSkin()','hero')}<p>Menor e maior preço entre os desgastes</p>${x.types.map(v=>`<div class="flex"><b class="${typeClass(v)}">${v||'Normal'}</b><span class="right range ${typeClass(v)}">${priceRange(x,v)}</span></div>`).join('')}<p>≈ ${sources()}</p>`:'Ajuste a busca'
 }

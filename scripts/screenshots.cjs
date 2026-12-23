@@ -38,10 +38,9 @@ async function gallery(browser,lang){
   const click=async text=>page.getByText(await page.evaluate(label=>tr(label),text),{exact:true}).first().click()
   async function snap(selector){
    await page.mouse.move(1,1)
-   await page.evaluate(async()=>{
-    await document.fonts.ready
-    await Promise.all([...document.images].filter(i=>i.getBoundingClientRect().top<innerHeight).map(i=>i.decode().catch(()=>{})))
-   })
+   await page.evaluate(()=>document.fonts.ready)
+   // Hidden lazy images (closed dialog) never finish loading, so only wait for visible ones.
+   await page.waitForFunction(()=>[...document.images].filter(i=>i.checkVisibility()&&i.getBoundingClientRect().top<innerHeight).every(i=>i.complete))
    const text=await page.locator('body').innerText()
    if(/\d{17}|[\w.+-]+@[\w.-]+|[a-z]:[\\/]/i.test(text))throw Error('Unexpected identifier in screenshot')
    const opts={animations:'disabled',caret:'hide'}
@@ -85,7 +84,7 @@ async function gallery(browser,lang){
   await page.setViewportSize({width:1280,height:1150})
   await click('Glock-18')
   await page.fill('#query','Block-18')
-  await click('Ver preços por desgaste ↗')
+  await page.locator('.skins .tile').first().click()
   await png('precos-mercados','#modal')
   await click('Comparar versões')
   await png('precos-versoes','#modal')
@@ -135,7 +134,7 @@ async function gallery(browser,lang){
   await click('Glock-18')
   await page.fill('#query','Block-18')
   flow.push(await snap())
-  await click('Ver preços por desgaste ↗')
+  await page.locator('.skins .tile').first().click()
   flow.push(await snap())
   const compare=[flow[2]]
   await click('Comparar versões')

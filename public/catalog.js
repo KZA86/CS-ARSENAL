@@ -7,7 +7,7 @@ const wear=['Factory New','Minimal Wear','Field-Tested','Well-Worn','Battle-Scar
 const typeName=t=>t==='StatTrak™'?'ST':t?'SV':'Normal',typeClass=t=>t==='StatTrak™'?'st':t?'sv':''
 const btn=(text,action,cls='')=>`<button class="${cls}" onclick="${action}">${text}</button>`
 const valid=v=>Number.isSafeInteger(v)&&v>=0&&v<1e12
-let catalog,quotes,inventory,state,local,byId,byName,page=0,gun='',filter=0,focusId='',selected,timer,pending=Promise.resolve()
+let catalog,quotes,inventory,state,local,byId,byName,page=0,gun='',filter=0,selected,timer,pending=Promise.resolve()
 const sources=()=>marketNames[reference()]+' · '+marketDate(reference())+' · '+tr('Câmbio')+' '+fxDate()
 async function api(path,body={}){
  const r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),keepalive:path==='save'})
@@ -57,7 +57,10 @@ const price=k=>byId.get(k)?.stock?0:state.manual[k]??quotes[k]?.value??estimate(
 const mark=k=>(state.manual[k]==null&&outdated(quotes[k])?'⚠ ':'')+(state.manual[k]==null&&!quotes[k]&&estimate(k)!=null?'≈ ':'')
 const pretty=k=>mark(k)+money(price(k))
 const source=k=>byId.get(k)?.stock?'Padrão':state.manual[k]!=null?'Preço manual':quotes[k]?'Consulta individual Steam · '+quotes[k].date:estimate(k)!=null?marketNames[reference()]+' · '+marketDate(reference()):'Cotação indisponível'
-const image=x=>`<img loading="lazy" alt="" src="${esc(local.has(x.id+'.png')?'/img/'+x.id+'.png':x.img)}" onerror="this.onerror=null;this.style.visibility='hidden'">`
+const thumb=x=>local.has(x.id+'.png')?'/img/'+x.id+'.png':x.img,hide="this.onerror=null;this.style.visibility='hidden'"
+const image=x=>`<img loading="lazy" alt="" src="${esc(thumb(x))}" onerror="${hide}">`
+// Larger Steam render for cards and prices; falls back to the usual thumbnail.
+const bigImage=x=>x.stock?image(x):`<img loading="lazy" alt="" src="${esc(x.img.replace('360fx240f','540fx360f'))}" data-small="${esc(thumb(x))}" onerror="this.onerror=()=>{${hide}};this.src=this.dataset.small">`
 const short=x=>x.name.split(' | ')[1]||'Vanilla'
 const totals=()=>calculate(state.plan,inventory.items,state.sales,state.balance,price)
 const owned=k=>inventory.items.some(x=>x.name===k)
@@ -68,7 +71,7 @@ const guns=c=>[...new Set([...(state.flow?[...stock.values()]:[]),...catalog].fi
 })
 const trail=[]
 function go(p){
- if(page!==p)trail.push({page,gun,filter,focusId,side,choosingModel,cat:state.cat,query:$('query')?.value,scroll:scrollY})
+ if(page!==p)trail.push({page,gun,filter,side,choosingModel,cat:state.cat,query:$('query')?.value,scroll:scrollY})
  choosingModel=false;page=p;gun='';filter=0;render();scrollTo(0,0)
 }
 function backMenu(){
@@ -80,7 +83,7 @@ function backMenu(){
  if(page===0&&choosingModel)return go(0)
  const last=trail.pop()
  if(!last){if(page!==0)go(0);return}
- ;({page,gun,filter,focusId,side,choosingModel}=last)
+ ;({page,gun,filter,side,choosingModel}=last)
  state.cat=last.cat
  render()
  if(page===0&&gun&&sharedGuns.has(gun)&&last.query===undefined)sharedCards()
@@ -110,7 +113,6 @@ function foot(view=''){
   primary=btn('Sincronizar perfil público','welcome()','cta')
   secondary=batchButton()
  }else if(view==='skins'){
-  primary=btn('Ver preços por desgaste ↗','openSkin()','cta')
   if(state.flow&&!accessory(state.cat)&&!gunPick(gun))secondary=btn('Pular arma →','skip()')
  }else if(view==='board'&&idx<6&&!choosingModel){
   secondary=btn('O Plano →','go(2)')
@@ -162,8 +164,6 @@ function sharedCards(){
 }
 function startShared(t){
  side=t;filter=0
- const first=catalog.find(x=>x.gun===gun),old=state.plan[target(first)]
- focusId=old&&!old.stock?old.id:first.id
  showGun();scrollTo(0,0)
 }
 function models(t){
@@ -213,9 +213,7 @@ function board(){
 function openGun(i){
  gun=guns(state.cat)[i];filter=0
  if(sharedGuns.has(gun)){sharedCards();scrollTo(0,0);return}
- const first=catalog.find(x=>x.gun===gun)
- const old=state.plan[target(first)]
- focusId=byId.get(old?.id)?.gun===gun?old.id:first.id;showGun();scrollTo(0,0)
+ showGun();scrollTo(0,0)
 }
 function useStock(id){
  if(accessory(byId.get(id).category))side=stockSide(id)
@@ -238,15 +236,17 @@ function quickChoices(){
 function skip(){if(!state.skip.includes(gun))state.skip.push(gun);save();go(0)}
 function showGun(){
  app.innerHTML=`<div class="flex">${btn('‹ '+(sharedGuns.has(gun)?esc(gun):cats[state.cat]),accessory(state.cat)?'models(side)':sharedGuns.has(gun)?'sharedCards()':'go(0)')}<small>CS2 / ${accessory(state.cat)?sideName(state.cat,side):esc(gun)+(sharedGuns.has(gun)?' · '+side:'')}</small></div>
- <h1>${esc(gun)}</h1>${quickChoices()}<div class="split"><div><nav id="types"></nav><input id="query" type="search" placeholder="Buscar skin…" oninput="listSkins()">
+ <h1>${esc(gun)}</h1>${quickChoices()}<div class="skin-tools"><nav id="types"></nav><input id="query" type="search" placeholder="Buscar skin…" oninput="listSkins()">
  <label class="sort-bar">Ordenar por <select id="skinOrder" onchange="changeOrder(this.value)">
- <option value="default">Ordem padrão</option>
- <option value="priceAsc">Preço · menor primeiro</option>
- <option value="priceDesc">Preço · maior primeiro</option>
  <option value="rareDesc">Raridade · mais rara primeiro</option>
  <option value="rareAsc">Raridade · mais comum primeiro</option>
- </select></label><div id="list"></div></div><div class="panel" id="panel"></div></div>${foot('skins')}`
- $('skinOrder').value=state.orders?.[gun]||'default'
+ <option value="priceAsc">Preço · menor primeiro</option>
+ <option value="priceDesc">Preço · maior primeiro</option>
+ </select></label></div>
+ <div class="flex skin-hint"><span>Menor e maior preço entre os desgastes</span><span class="right" id="sources"></span></div>
+ <div id="list" class="grid skins"></div>${foot('skins')}`
+ // Plans saved before rarity became the default may still hold 'default'.
+ $('skinOrder').value=(state.orders?.[gun]||'default').replace('default','rareDesc')
  listSkins()
 }
 function changeOrder(order){
@@ -280,29 +280,21 @@ function listSkins(){
  let list=matches.filter(s=>s.types.includes(t))
  const order=$('skinOrder').value
  const byPrice=order.startsWith('price')
- const best=new Map()
- if(order!=='default'){
-  const values=new Map()
-  for(const s of list){
-   if(!byPrice){values.set(s,rarityScale.indexOf(s.rarity));continue}
-   for(const v of filter?[t]:s.types){
-    const key=cheapest(s,v)
-    if(key&&price(key)<(values.get(s)??Infinity)){
-     values.set(s,price(key));best.set(s,v)
-    }
+ const values=new Map()
+ for(const s of list){
+  if(!byPrice){values.set(s,rarityScale.indexOf(s.rarity));continue}
+  for(const v of filter?[t]:s.types){
+   const key=cheapest(s,v)
+   if(key&&price(key)<(values.get(s)??Infinity)){
+    values.set(s,price(key))
    }
   }
-  const direction=order.endsWith('Desc')?-1:1
-  list.sort((a,b)=>Number(values.has(b))-Number(values.has(a))||
-   direction*(values.get(a)-values.get(b))||short(a).localeCompare(short(b),'pt-BR'))
  }
- if(!list.some(s=>s.id===focusId))focusId=list[0]?.id
- $('list').innerHTML=list.map(s=>{
- let pair=filter?[t]:s.types.slice(0,2)
- if(!filter&&best.has(s))pair=[best.get(s),...s.types.filter(v=>v!==best.get(s))].slice(0,2)
- return btn(`${image(s)}<div><b>${esc(short(s))}</b><span style="color:${s.color}">${s.rarity}</span></div><div class="right">${pair.map(v=>`<span class="range ${typeClass(v)}">${typeName(v)} · ${priceRange(s,v)}</span>`).join('')}</div>`,"focusId='"+s.id+"';listSkins();if(innerWidth<781)openSkin()",'row '+(s.id===focusId?'active':''))
- }).join('')||'<p>Nenhuma skin encontrada.</p>'
- let x=byId.get(focusId)
- app.querySelector('.dock .cta').disabled=!x
- $('panel').innerHTML=x?`<small style="color:${x.color}">${x.rarity}</small><h1>${esc(short(x))}</h1>${btn(image(x),'openSkin()','hero')}<p>Menor e maior preço entre os desgastes</p>${x.types.map(v=>`<div class="flex"><b class="${typeClass(v)}">${v||'Normal'}</b><span class="right range ${typeClass(v)}">${priceRange(x,v)}</span></div>`).join('')}<p>≈ ${sources()}</p>`:'Ajuste a busca'
+ const direction=order.endsWith('Desc')?-1:1
+ list.sort((a,b)=>Number(values.has(b))-Number(values.has(a))||
+  direction*(values.get(a)-values.get(b))||short(a).localeCompare(short(b),'pt-BR'))
+ const chosen=new Set(Object.values(state.plan).map(v=>v.id))
+ $('sources').textContent='≈ '+sources()
+ $('list').innerHTML=list.map(s=>btn(`${chosen.has(s.id)?'<span class="arrow good">✓</span>':''}<b>${esc(short(s))}</b><span class="rarity" style="background:${s.color};color:${s.rarity==='Restricted'?'white':'black'}">${s.rarity}</span>${bigImage(s)}${(filter?[t]:s.types).map(v=>`<span class="range ${typeClass(v)}">${typeName(v)} · ${priceRange(s,v)}</span>`).join('')}`,"openSkin('"+s.id+"')",'tile '+(chosen.has(s.id)?'done':''))
+ ).join('')||'<p>Nenhuma skin encontrada.</p>'
 }

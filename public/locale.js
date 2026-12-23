@@ -239,7 +239,6 @@ Duas skins|Two skins|Dos skins
 Todas|All|Todas
 Buscar skin…|Search skins…|Buscar skin…
 Ordenar por|Sort by|Ordenar por
-Ordem padrão|Default order|Orden predeterminado
 Preço · menor primeiro|Price · lowest first|Precio · menor primero
 Preço · maior primeiro|Price · highest first|Precio · mayor primero
 Raridade · mais rara primeiro|Rarity · rarest first|Rareza · más rara primero

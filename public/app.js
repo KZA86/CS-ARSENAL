@@ -1,4 +1,4 @@
-function openSkin(id=focusId,w,t){
+function openSkin(id,w,t){
  const x=byId.get(id),old=state.plan[target(x)]
  if(!w&&old?.id===id&&page!==1){w=old.w;t=old.t}
  if(page===0&&filter&&t===undefined)t=variantFilters[filter]
@@ -15,7 +15,7 @@ const closeBtn=()=>btn('✕','modal.close()','close-dialog')
 function dialog(content){modal.classList.toggle('wide',content.includes('market-table'));modal.innerHTML=content;if(!modal.open)modal.showModal()}
 function matrix(){
  const {id,w,t}=selected,x=byId.get(id),key=market(x,w,t)
- dialog(`<div class="flex">${image(x)}<div><small>${esc(x.gun)}</small><h2>${esc(short(x))}</h2></div>${closeBtn()}</div>
+ dialog(`<div class="flex">${bigImage(x)}<div><small>${esc(x.gun)}</small><h2>${esc(short(x))}</h2></div>${closeBtn()}</div>
 
  ${marketTable(x,w,t)}
  <p><b>${t||'Normal'} · ${w||'Padrão'}</b> · ${source(key)} ${owned(key)?' · ✓ Já tenho':''}</p>
@@ -49,7 +49,7 @@ function saveManual(){
  else return $('feedback').textContent='Informe um preço positivo.'
  save();matrix();refreshView()
 }
-function refreshView(){if(page===0&&$('query')){listSkins();app.querySelector('.dock').outerHTML=foot('skins');app.querySelector('.dock .cta').disabled=!focusId}else render()}
+function refreshView(){if(page===0&&$('query')){listSkins();app.querySelector('.dock').outerHTML=foot('skins')}else render()}
 async function refreshQuote(b,index){
  const key=index==null?currentKey():inventory.items[index].name
  if(updating){$('feedback').textContent=tr('Consultas')+' · '+queueMessage;return}

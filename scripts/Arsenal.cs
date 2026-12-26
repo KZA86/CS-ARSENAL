@@ -15,6 +15,8 @@ using System.Windows.Forms;
 static class Program
 {
     const string Url = "http://127.0.0.1:4178/";
+    // O pacote da Release traz o node.exe ao lado; no código-fonte vale o Node instalado.
+    static readonly string LocalNode = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "node.exe");
     static bool Running()
     {
         try
@@ -33,7 +35,7 @@ static class Program
     {
         try
         {
-            var node = Process.Start(new ProcessStartInfo("node", "--title=\"Arsenal - servidor local\" server.cjs")
+            var node = Process.Start(new ProcessStartInfo(File.Exists(LocalNode) ? LocalNode : "node", "--title=\"Arsenal - servidor local\" server.cjs")
             {
                 WorkingDirectory = AppDomain.CurrentDomain.BaseDirectory,
                 WindowStyle = ProcessWindowStyle.Minimized
@@ -41,7 +43,7 @@ static class Program
             for (var clock = Stopwatch.StartNew(); clock.Elapsed.TotalSeconds < 20 && !node.HasExited; Thread.Sleep(200))
                 if (Running()) return true;
         }
-        catch (Win32Exception) { } // Node.js não encontrado
+        catch (Win32Exception) { } // Node.js não encontrado ou bloqueado
         return false;
     }
     [STAThread]
@@ -49,9 +51,13 @@ static class Program
     {
         if (Running() || Start()) { Process.Start(Url); return; }
         var pt = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "pt";
-        MessageBox.Show(pt
-            ? "O Arsenal não conseguiu iniciar.\n\nConfira se o Node.js 26 está instalado (nodejs.org) e se todos os arquivos do .zip foram extraídos."
-            : "Arsenal could not start.\n\nCheck that Node.js 26 is installed (nodejs.org) and that every file in the .zip was extracted.",
-            "Arsenal", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        var message = File.Exists(LocalNode)
+            ? pt
+                ? "O Arsenal não conseguiu iniciar.\n\nExtraia todos os arquivos do .zip para uma pasta sua, como Documentos, e tente de novo. Se continuar, veja se o antivírus bloqueou o node.exe."
+                : "Arsenal could not start.\n\nExtract every file in the .zip to a folder of your own, such as Documents, and try again. If it still fails, check whether your antivirus blocked node.exe."
+            : pt
+                ? "O Arsenal não conseguiu iniciar, e o node.exe não está nesta pasta.\n\nSe você baixou o Arsenal-windows-x64.zip, extraia todos os arquivos antes de abrir. Se usa o código-fonte, confira se o Node.js 26 está instalado (nodejs.org)."
+                : "Arsenal could not start, and node.exe is not in this folder.\n\nIf you downloaded Arsenal-windows-x64.zip, extract every file before opening it. If you use the source code, check that Node.js 26 is installed (nodejs.org).";
+        MessageBox.Show(message, "Arsenal", MessageBoxButtons.OK, MessageBoxIcon.Warning);
     }
 }

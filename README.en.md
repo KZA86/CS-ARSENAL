@@ -60,18 +60,37 @@ Choose English, Portuguese or Spanish and set your currency using the header but
 
 ## Getting started
 
-You need Windows, Node.js 26 with npm and `curl.exe` available in your terminal.
+You need 64-bit Windows 10 or 11. Node.js comes in the package.
 
-Open `Arsenal.exe`, the file with the green A. It is not digitally signed, so Windows may show a warning the first time: choose **More info**, then **Run anyway**. Its source is in [scripts/Arsenal.cs](scripts/Arsenal.cs). If Windows blocks the file or you prefer the terminal, run these commands in the project directory.
+1. Download [Arsenal-windows-x64.zip](https://github.com/KZA86/CS-ARSENAL/releases/latest/download/Arsenal-windows-x64.zip).
+2. Extract every file to a folder of your own, such as Documents.
+3. Open `Arsenal.exe`, the file with the green A. Arsenal opens in your browser.
+
+`Arsenal.exe` is not digitally signed, so Windows may show a warning the first time: choose **More info**, then **Run anyway**. Its source is in [scripts/Arsenal.cs](scripts/Arsenal.cs).
+
+In the first window, set **Idioma** to **English**, then sync a public inventory or select **Continue without syncing**. Arsenal remembers your choice. The profile button reopens the window.
+
+On first launch, **Price unavailable** appears while data is missing. Offline, you can use manual prices and saved quotes. New requests require a connection. Totals with missing prices are marked as partial.
+
+To close Arsenal, close the **Arsenal - servidor local** window, which sits minimized in the taskbar.
+
+### Update without losing your plan
+
+1. Close Arsenal through the **Arsenal - servidor local** window.
+2. Download the new version and extract it to a different folder.
+3. Copy the `local` folder from the old version into the new one before opening it. If you already opened the new one, close it and replace its `local` folder.
+4. Open `Arsenal.exe` in the new folder. Delete the old one only after checking your plan.
+
+### Use the source code
+
+Install Node.js 26 with npm, run these commands in the project directory and open [http://127.0.0.1:4178/](http://127.0.0.1:4178/).
 
 ```sh
 npm install
 npm start
 ```
 
-Open [http://127.0.0.1:4178/](http://127.0.0.1:4178/). In the first window, set **Idioma** to **English**, then sync a public inventory or select **Continue without syncing**. Arsenal remembers your choice. The profile button reopens the window.
-
-On first launch, **Price unavailable** appears while data is missing. Offline, you can use manual prices and saved quotes. New requests require a connection. Totals with missing prices are marked as partial.
+With Node.js installed, `Arsenal.exe` also works in the source folder. To build the Release package in `dist/`, run `node scripts/package.cjs`, which only uses committed files.
 
 ## Privacy
 
@@ -101,4 +120,4 @@ After `npm install`, run `npm test` and `npm run test:ui`. UI tests use Chrome, 
 
 ## License
 
-Arsenal’s code is covered by the [MIT License](LICENSE). The catalog follows the [ByMykel CSGO-API license](https://github.com/ByMykel/CSGO-API#license). Steam/Valve thumbnails and the CT and T emblems are excluded from Arsenal’s MIT license. The app downloads prices and exchange rates at runtime. The repository does not distribute those providers’ data files.
+Arsenal’s code is covered by the [MIT License](LICENSE). The catalog follows the [ByMykel CSGO-API license](https://github.com/ByMykel/CSGO-API#license). Steam/Valve thumbnails and the CT and T emblems are excluded from Arsenal’s MIT license. The app downloads prices and exchange rates at runtime. The repository does not distribute those providers’ data files. The Windows package includes Node.js, with its license in `NODE-LICENSE.txt`.

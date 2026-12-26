@@ -58,6 +58,7 @@ h1{font-size:clamp(3rem,7.4vw,6rem);line-height:.92;letter-spacing:-.015em}
 .plain ul,.plain ol{margin:26px 0 0;padding:0 0 0 1.3em;color:var(--fog)}
 .plain ul{list-style:none;padding:0}
 .plain li{margin-top:18px;max-width:54ch}
+.plain p{margin:28px 0 0;max-width:54ch;color:var(--fog)}
 .plain strong{display:block;color:var(--bone)}
 .plain li::marker{color:var(--lime);font-weight:700}
 footer{border-top:1px solid var(--line);color:var(--fog);font-size:.95rem;padding:30px 0 44px}

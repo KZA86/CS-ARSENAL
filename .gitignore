@@ -7,3 +7,5 @@ local/
 Arsenal-plano*.json
 *.log
 *.zip
+dist/
+node.exe

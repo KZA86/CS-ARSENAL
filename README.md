@@ -60,18 +60,37 @@ Use português, inglês ou espanhol e escolha a moeda pelo botão no cabeçalho.
 
 ## Como usar
 
-Você precisa de Windows, Node.js 26 com npm e `curl.exe` disponível no terminal.
+Você precisa do Windows 10 ou 11 de 64 bits. O Node.js já vem no pacote.
 
-Abra `Arsenal.exe`, o arquivo com o "A" verde. Ele não tem assinatura digital, então o Windows pode mostrar um aviso na primeira vez: clique em **Mais informações** e em **Executar assim mesmo**. O código dele está em [scripts/Arsenal.cs](scripts/Arsenal.cs). Se o Windows bloquear o arquivo ou se preferir o terminal, execute na pasta do projeto.
+1. Baixe o [Arsenal-windows-x64.zip](https://github.com/KZA86/CS-ARSENAL/releases/latest/download/Arsenal-windows-x64.zip).
+2. Extraia todos os arquivos para uma pasta sua, como Documentos.
+3. Abra `Arsenal.exe`, o arquivo com o "A" verde. O Arsenal abre no navegador.
+
+O `Arsenal.exe` não tem assinatura digital, então o Windows pode mostrar um aviso na primeira vez: clique em **Mais informações** e em **Executar assim mesmo**. O código dele está em [scripts/Arsenal.cs](scripts/Arsenal.cs).
+
+Sincronize um inventário público ou escolha **Continuar sem sincronizar**. A escolha fica salva e o botão de perfil reabre a janela.
+
+Na primeira abertura, **Cotação indisponível** aparece enquanto faltam dados. Sem internet, use preços manuais e cotações já salvas. Novas consultas exigem conexão. Totais com itens sem preço aparecem como parciais.
+
+Para fechar o Arsenal, feche a janela **Arsenal - servidor local**, que fica minimizada na barra de tarefas.
+
+### Atualizar sem perder o plano
+
+1. Feche o Arsenal pela janela **Arsenal - servidor local**.
+2. Baixe e extraia a versão nova em outra pasta.
+3. Copie a pasta `local` da versão antiga para dentro da nova, antes de abrir. Se já abriu a nova, feche-a e substitua a `local` dela.
+4. Abra o `Arsenal.exe` da pasta nova. Apague a antiga só depois de conferir o plano.
+
+### Usar o código-fonte
+
+Instale o Node.js 26 com npm, execute na pasta do projeto e acesse [http://127.0.0.1:4178/](http://127.0.0.1:4178/).
 
 ```sh
 npm install
 npm start
 ```
 
-Acesse [http://127.0.0.1:4178/](http://127.0.0.1:4178/). Sincronize um inventário público ou escolha **Continuar sem sincronizar**. A escolha fica salva e o botão de perfil reabre a janela.
-
-Na primeira abertura, **Cotação indisponível** aparece enquanto faltam dados. Sem internet, use preços manuais e cotações já salvas. Novas consultas exigem conexão. Totais com itens sem preço aparecem como parciais.
+Com o Node.js instalado, o `Arsenal.exe` também funciona na pasta do código. Para gerar o pacote da Release em `dist/`, rode `node scripts/package.cjs`, que usa só o que já está em commit.
 
 ## Privacidade
 
@@ -101,4 +120,4 @@ Após `npm install`, execute `npm test` e `npm run test:ui`. A interface usa Chr
 
 ## Licença
 
-O código do Arsenal está sob a [licença MIT](LICENSE). O catálogo segue a [licença do ByMykel CSGO-API](https://github.com/ByMykel/CSGO-API#license). As miniaturas e os emblemas CT e TR pertencem à Steam/Valve e ficam fora da licença MIT do Arsenal. O app baixa os preços e o câmbio durante o uso. Os arquivos desses provedores não são distribuídos no repositório.
+O código do Arsenal está sob a [licença MIT](LICENSE). O catálogo segue a [licença do ByMykel CSGO-API](https://github.com/ByMykel/CSGO-API#license). As miniaturas e os emblemas CT e TR pertencem à Steam/Valve e ficam fora da licença MIT do Arsenal. O app baixa os preços e o câmbio durante o uso. Os arquivos desses provedores não são distribuídos no repositório. O pacote para Windows inclui o Node.js, com a licença dele em `NODE-LICENSE.txt`.

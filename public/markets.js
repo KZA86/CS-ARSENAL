@@ -85,14 +85,14 @@ function versionTable(x,w,t){
  const head=x.types.map(v=>`<th class="${typeClass(v)}">${v||'Normal'}</th>`).join('')
  const tag=k=>state.manual[k]!=null?'Manual':quotes[k]?'Consulta Steam':estimate(k)!=null?marketNames[reference()]:''
  const body=rows.map(r=>{
-  const label=`<th scope="row">${r?abbr(r):'Padrão'}<span>${r}</span></th>`
+  const label=`<th scope="row">${r?abbr(r):x.label?'Preço':'Padrão'}<span>${r}</span></th>`
   if(!x.wear.includes(r))return `<tr>${label}<td colspan="${x.types.length}" class="missing">Não existe</td></tr>`
   return `<tr class="${r===w?'selected-wear':''}">${label}${x.types.map((v,j)=>{
    const k=market(x,r,v),note=tag(k)
    return `<td><button class="market-cell ${r===w&&v===t?'chosen':''}" onclick="selectCell(${x.wear.indexOf(r)},${j})">${pretty(k)}${note?'<small>'+note+'</small>':''}</button></td>`
   }).join('')}</tr>`
  }).join('')
- return `<div class="market-scroll"><table class="market-table versions"><thead><tr><th>Desgaste</th>${head}</tr></thead><tbody>${body}</tbody></table></div>`
+ return `<div class="market-scroll"><table class="market-table versions"><thead><tr><th>${x.label?'':'Desgaste'}</th>${head}</tr></thead><tbody>${body}</tbody></table></div>`
 }
 function marketTable(x,w,t){
  const mode=compareMode(x)
@@ -101,7 +101,7 @@ function marketTable(x,w,t){
  const head=marketIds.map(id=>`<th>${marketNames[id]}<small>${marketDate(id)}</small></th>`).join('')
  const body=rows.map(r=>{
   const key=market(x,r,t)
-  const label=`<th scope="row">${r?abbr(r):'Padrão'}<span>${r}</span></th>`
+  const label=`<th scope="row">${r?abbr(r):x.label?'Preço':'Padrão'}<span>${r}</span></th>`
   if(!x.wear.includes(r))return `<tr>${label}<td colspan="4" class="missing">Não existe</td></tr>`
   const entries=marketIds.map(id=>fx.updated?feeds[id]?.values[key]:null)
   const result=comparePrices(entries.map(a=>a?.[0]))
@@ -113,9 +113,9 @@ function marketTable(x,w,t){
    return `<td><button class="market-cell ${best?'best':outlier?'outlier':''}" onclick="selectCell(${x.wear.indexOf(r)},${x.types.indexOf(t)})">${value}${detail?'<small>'+detail+'</small>':''}</button></td>`
   }).join('')}</tr>`
  }).join('')
- return `<div class="flex comparison-head">${modes}${mode==='markets'?`<nav class="variants">${x.types.map((v,i)=>btn(v||'Normal','switchType('+i+')',t===v?'on':typeClass(v))).join('')}</nav>
+ return `<div class="flex comparison-head">${modes}${mode==='markets'?`<nav class="variants">${x.label&&x.types.length<2?'':x.types.map((v,i)=>btn(v||'Normal','switchType('+i+')',t===v?'on':typeClass(v))).join('')}</nav>
  <span class="right good">● Menor preço válido</span>`:`<span class="right">${tr('Referência')} · ${marketNames[reference()]}</span>`}</div>
- ${mode==='versions'?versionTable(x,w,t):`<div class="market-scroll"><table class="market-table"><thead><tr><th>Desgaste</th>${head}</tr></thead><tbody>${body}</tbody></table></div>`}
+ ${mode==='versions'?versionTable(x,w,t):`<div class="market-scroll"><table class="market-table"><thead><tr><th>${x.label?'':'Desgaste'}</th>${head}</tr></thead><tbody>${body}</tbody></table></div>`}
  <div class="flex market-meta"><a href="https://csgotrader.app/prices/" target="_blank" rel="noopener">CSGOTrader ↗</a><span>${currency} · ${tr('Câmbio')} ${fxDate()}</span>
  <button class="refresh-markets right" onclick="refreshMarkets(true)" ${fetching?'disabled':''}>🔄 Atualizar preços</button></div>
  ${marketNotice()}<p class="fine">Saldo Steam não pode ser sacado. Outros mercados cobram taxas próprias. Valores de referência, não preços finais.</p>`

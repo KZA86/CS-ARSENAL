@@ -53,7 +53,7 @@ details{padding:15px 0;border-bottom:1px solid #30343c}.muted{opacity:.65}.warn{
 .tile .paired>div+div span{color:#f3c77e}
 .tile .paired em{font-size:11px}
 @media(max-width:560px){.tile .paired{height:106px}.tile .paired img{height:60px}}
-#brand{padding:0;color:white}#brand:hover{background:none;color:#bef477}#brand strong{margin:0 12px 0 0}
+#brand svg,#startup small svg{height:.8em;margin-right:.12em}#brand{padding:0;color:white}#brand:hover{background:none;color:#bef477}#brand strong{margin:0 12px 0 0}
 #locale{color:#bef477;background:#242b21;white-space:nowrap}#profile{font-size:13px;padding:8px}
 #startup{width:min(540px,94%);padding:26px;background:#191c22;border:1px solid #383e46;border-radius:18px}
 #startup h1{font-size:29px;margin:12px 0 6px}#startup p{font-size:14px}#startup::backdrop{background:#06070acc;backdrop-filter:blur(6px)}
@@ -161,3 +161,9 @@ dialog.wide{width:min(900px,96vw);padding:22px 26px}
 #batchList b{font-size:12px;color:#bec9da;flex:none}
 #batchList small{display:block;margin-top:4px;color:#adb5c2}
 #batchSkippedCount{color:#ffcb85;font-size:13px}
+.categories.extras{margin-top:-18px}.categories.extras small{color:#a3a9b6;margin-right:6px}.categories.extras span:empty{display:none}
+.item-filters{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(190px,46%),1fr));gap:8px;margin-top:12px}.item-filters input,.item-filters select{width:100%;min-width:0;font-size:13px;padding:9px 12px}
+.grid.skins.items{grid-template-columns:repeat(4,minmax(0,1fr))}.items .tile b{font-size:16px}.items .tile em{margin:-4px 0 8px}
+#more{text-align:center;margin-bottom:26px}
+.qty{width:76px;padding:8px 10px}
+@media(max-width:780px){.grid.skins.items{grid-template-columns:repeat(2,minmax(0,1fr))}}

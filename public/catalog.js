@@ -1,13 +1,17 @@
 const $=id=>document.getElementById(id),app=$('app'),modal=$('modal')
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const money=v=>v==null?tr('Cotação indisponível'):formatMoney.format(v*rate/100)
-const cats={Pistols:'Pistolas',Rifles:'Rifles',SMGs:'Submetralhadoras',Heavy:'Pesadas',Knives:'Facas',Gloves:'Luvas',Equipment:'Equipamento'}
-const groups=['Skins','Caixas','Adesivos soltos','Grafites lacrados','Grafites abertos','Kits de música','Medalhas e moedas','Outros']
+const cats={Pistols:'Pistolas',Rifles:'Rifles',SMGs:'Submetralhadoras',Heavy:'Pesadas',Knives:'Facas',Gloves:'Luvas',Equipment:'Equipamento',Agents:'Agentes'}
+// Optional items: planned by quantity, outside the weapon-by-weapon progress.
+const extras={Stickers:'Adesivos',Containers:'Caixas e cápsulas',Charms:'Chaveiros',Patches:'Patches',MusicKits:'Kits de música',Graffiti:'Grafites',Pins:'Pins e passes',Tools:'Utilitários'}
+// The inventory sync files these under "Outros".
+const itemGroups={Agents:'Agentes',Charms:'Chaveiros',Patches:'Patches'}
+const groups=['Skins','Agentes','Caixas','Adesivos soltos','Chaveiros','Patches','Grafites lacrados','Grafites abertos','Kits de música','Medalhas e moedas','Outros']
 const wear=['Factory New','Minimal Wear','Field-Tested','Well-Worn','Battle-Scarred'],abbr=w=>['FN','MW','FT','WW','BS'][wear.indexOf(w)]||'—'
 const typeName=t=>t==='StatTrak™'?'ST':t?'SV':'Normal',typeClass=t=>t==='StatTrak™'?'st':t?'sv':''
 const btn=(text,action,cls='')=>`<button class="${cls}" onclick="${action}">${text}</button>`
 const valid=v=>Number.isSafeInteger(v)&&v>=0&&v<1e12
-let catalog,quotes,inventory,state,local,byId,byName,page=0,gun='',filter=0,selected,timer,pending=Promise.resolve()
+let catalog,goods,quotes,inventory,state,local,byId,byName,page=0,gun='',filter=0,selected,timer,pending=Promise.resolve()
 const sources=()=>marketNames[reference()]+' · '+marketDate(reference())+' · '+tr('Câmbio')+' '+fxDate()
 async function api(path,body={}){
  const r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),keepalive:path==='save'})
@@ -27,10 +31,10 @@ function mine(g){
 }
 async function boot(){
  stock=new Map((await fetch('/defaults.json').then(r=>r.json())).map(s=>[s.gun,s]))
- const [data,skins]=await Promise.all([api('load'),fetch('/catalog.json').then(r=>r.json())])
- catalog=skins;feeds=data.markets?.feeds||{};failures=data.markets?.failed||[];quotes=data.quotes;inventory=data.inventory;local=new Set(data.local);state=data.state||{plan:{},sales:{},balance:0,manual:{},include:['Skins'],cat:'Pistols',flow:true,skip:[]}
+ const [data,skins,items]=await Promise.all([api('load'),...['catalog','items'].map(f=>fetch('/'+f+'.json').then(r=>r.json()))])
+ catalog=skins;goods=items;feeds=data.markets?.feeds||{};failures=data.markets?.failed||[];quotes=data.quotes;inventory=data.inventory;local=new Set(data.local);state=data.state||{plan:{},sales:{},balance:0,manual:{},include:['Skins'],cat:'Pistols',skip:[]}
  fx=data.fx;applyLocale()
- byId=new Map(skins.map(x=>[x.id,x]));byName=new Map()
+ byId=new Map([...skins,...goods].map(x=>[x.id,x]));byName=new Map()
  for(const s of stock.values())byId.set(s.id,s)
  // Existing choices were budgeted once per weapon.
  for(const g of sharedGuns){
@@ -50,8 +54,17 @@ async function boot(){
    }
   }
  }
- for(const x of skins)for(const w of x.wear)for(const t of x.types)byName.set(market(x,w,t),{x,w,t})
+ for(const x of [...skins,...goods])for(const w of x.wear)for(const t of x.types)byName.set(market(x,w,t),{x,w,t})
+ regroup()
+ // Only states saved before the new groups existed have `flow`, so this runs once.
+ if('flow' in state){
+  delete state.flow
+  if(state.include.includes('Outros'))state.include=[...new Set([...state.include,...Object.values(itemGroups)])]
+ }
  render();if(!inventory.profile&&!state.simulateOnly)welcome();refreshMarkets()
+}
+function regroup(){
+ for(const item of inventory.items)item.group=itemGroups[byName.get(item.name)?.x.category]||item.group
 }
 const price=k=>byId.get(k)?.stock?0:state.manual[k]??quotes[k]?.value??estimate(k)
 const mark=k=>(state.manual[k]==null&&outdated(quotes[k])?'⚠ ':'')+(state.manual[k]==null&&!quotes[k]&&estimate(k)!=null?'≈ ':'')
@@ -61,11 +74,11 @@ const thumb=x=>local.has(x.id+'.png')?'/img/'+x.id+'.png':x.img,hide="this.onerr
 const image=x=>`<img loading="lazy" alt="" src="${esc(thumb(x))}" onerror="${hide}">`
 // Larger Steam render for cards and prices; falls back to the usual thumbnail.
 const bigImage=x=>x.stock?image(x):`<img loading="lazy" alt="" src="${esc(x.img.replace('360fx240f','540fx360f'))}" data-small="${esc(thumb(x))}" onerror="this.onerror=()=>{${hide}};this.src=this.dataset.small">`
-const short=x=>x.name.split(' | ')[1]||'Vanilla'
+const short=x=>x.label||x.name.split(' | ')[1]||'Vanilla'
 const totals=()=>calculate(state.plan,inventory.items,state.sales,state.balance,price)
 const owned=k=>inventory.items.some(x=>x.name===k)
 const metric=(label,value,cls='')=>`<div class="metric"><span>${label}</span><b class="${cls}">${value}</b></div>`
-const guns=c=>[...new Set([...(state.flow?[...stock.values()]:[]),...catalog].filter(x=>x.category===c).map(x=>x.gun))].sort((a,b)=>{
+const guns=c=>[...new Set([...stock.values(),...catalog].filter(x=>x.category===c).map(x=>x.gun))].sort((a,b)=>{
  const order=['USP-S','Glock-18','Five-SeveN','Desert Eagle','P250','Tec-9','CZ75-Auto','Dual Berettas','P2000','R8 Revolver']
  return Number(!stock.has(a))-Number(!stock.has(b))||order.indexOf(a)-order.indexOf(b)||a.localeCompare(b)
 })
@@ -87,7 +100,7 @@ function backMenu(){
  state.cat=last.cat
  render()
  if(page===0&&gun&&sharedGuns.has(gun)&&last.query===undefined)sharedCards()
- if(last.query!==undefined&&$('query')){$('query').value=last.query;listSkins()}
+ if(last.query!==undefined&&$('query')){$('query').value=last.query;refreshList()}
  scrollTo(0,last.scroll)
 }
 document.addEventListener('keydown',e=>{
@@ -113,8 +126,8 @@ function foot(view=''){
   primary=btn('Sincronizar perfil público','welcome()','cta')
   secondary=batchButton()
  }else if(view==='skins'){
-  if(state.flow&&!accessory(state.cat)&&!gunPick(gun))secondary=btn('Pular arma →','skip()')
- }else if(view==='board'&&idx<6&&!choosingModel){
+  if(!itemView()&&!accessory(state.cat)&&!gunPick(gun))secondary=btn('Pular arma →','skip()')
+ }else if(view==='board'&&idx<Object.keys(cats).length-1&&!choosingModel){
   secondary=btn('O Plano →','go(2)')
   primary=btn('Avançar para '+Object.values(cats)[idx+1]+' →','category('+(idx+1)+')','cta')
  }
@@ -133,6 +146,7 @@ new MutationObserver(()=>{
 }).observe(app,{childList:true})
 const sharedGuns=new Set(['AWP','PP-Bizon','CZ75-Auto','Desert Eagle','Dual Berettas','M249','MP5-SD','MP7','Negev','Nova','P250','P90','R8 Revolver','SSG 08','Zeus x27','UMP-45','XM1014'])
 const hasSides=x=>accessory(x.category)||sharedGuns.has(x.gun)
+const itemView=()=>!!extras[state.cat]||state.cat==='Agents'&&!!gun
 const planGroup=x=>accessory(x.category)?kind(x.category):x.gun
 const gunPick=g=>state.plan[g]||state.plan[g+':both']||state.plan[g+':CT']||state.plan[g+':TR']
 const accessory=c=>c==='Knives'||c==='Gloves'
@@ -147,6 +161,8 @@ function teamKey(c,t){
  return state.plan[prefix+'both']?prefix+'both':prefix+t
 }
 function target(x){
+ if(x.category==='Agents')return 'agent:'+x.team
+ if(extras[x.category])return 'item:'+x.id
  if(!hasSides(x))return x.gun
  const group=planGroup(x)
  return state.plan[group+':both']?group+':both':group+':'+side
@@ -184,16 +200,36 @@ function pairedImages(g){
   return `<div title="${team} · ${esc(details)}"><span>${team}</span>${image(skin)}<em>${esc(name)}</em></div>`
  }).join('')+'</div>'
 }
+function agentCards(){
+ return ['CT','TR'].map(t=>{
+  const v=state.plan['agent:'+t],x=byId.get(v?.id||'stock-agent-'+t.toLowerCase())
+  return btn(`<span class="arrow">↗</span>${image(x)}<b>Agente ${t}</b><em>${x.stock?'Padrão · Sem custo':esc(short(x))}</em>`,"openAgents('"+t+"')",'tile '+(v?'done':''))
+ }).join('')
+}
+function openAgents(t){side=t;gun='Agente';render();scrollTo(0,0)}
+function openExtras(c){state.cat=c;save();go(0)}
+function categoryNav(){
+ const badge=k=>accessory(k)||k==='Agents'?slots(k).length:guns(k).filter(g=>gunPick(g)).length+'/'+guns(k).length
+ return `<nav class="categories">${Object.entries(cats).map(([k,v],i)=>btn(v+' <span>'+badge(k)+'</span>','category('+i+')',k===state.cat?'on':'')).join('')}</nav>
+ <nav class="categories extras"><small>Outros itens</small>${Object.entries(extras).map(([k,v])=>btn(v+' <span>'+(slots(k).length||'')+'</span>',"openExtras('"+k+"')",k===state.cat?'on':'')).join('')}</nav>`
+}
+function showCategory(){
+ for(const active of app.querySelectorAll('.categories .on'))active.parentElement.scrollLeft=active.offsetLeft-active.parentElement.offsetLeft
+}
 function board(){
+ if(extras[state.cat])return showItems()
+ if(state.cat==='Agents'){
+  app.innerHTML=`<small>CS2 &nbsp; / &nbsp; SIMULADOR</small><h1>Agentes</h1>${categoryNav()}
+  <b>Escolha o lado</b><div class="grid team-grid">${agentCards()}</div>${foot('board')}`
+  return showCategory()
+ }
  const c=state.cat,special=accessory(c),list=guns(c).filter(g=>!special||!stock.has(g)),done=list.filter(g=>gunPick(g)).length,idx=Object.keys(cats).indexOf(c)
- app.innerHTML=`<div class="flex">${choosingModel?btn('‹ Voltar','go(0)'):''}<div><small>CS2 &nbsp; / &nbsp; ${state.flow?'MONTAGEM GUIADA':'SIMULADOR'}</small><h1>${special?(choosingModel?sideName(c,side)+' · Escolha o modelo':cats[c]):'Escolha uma arma'}</h1></div>
- <div class="right">${btn(state.flow?'✓ Modo guiado':'Montar passo a passo','state.flow=!state.flow;save();board()',state.flow?'on':'active')}</div></div>
- <nav class="categories">${Object.entries(cats).map(([k,v],i)=>btn(v+' <span>'+(accessory(k)?slots(k).length:guns(k).filter(g=>gunPick(g)).length+'/'+guns(k).length)+'</span>','category('+i+')',k===state.cat?'on':'')).join('')}</nav>
- 
+ app.innerHTML=`<div class="flex">${choosingModel?btn('‹ Voltar','go(0)'):''}<div><small>CS2 &nbsp; / &nbsp; SIMULADOR</small><h1>${special?(choosingModel?sideName(c,side)+' · Escolha o modelo':cats[c]):'Escolha uma arma'}</h1></div></div>
+ ${categoryNav()}
  <div class="flex"><b>${special?(choosingModel?'':'Escolha o lado'):cats[c]}</b>${special?'':'<progress max="'+list.length+'" value="'+done+'"></progress><span>'+done+' de '+list.length+' escolhas</span>'}
  </div>
  <div class="grid ${special&&!choosingModel?'team-grid':''}">${special&&!choosingModel?teamCards(c):(special?btn(image(starter(c,side))+'<b>Usar padrão →</b><em>Sem custo · '+side+'</em>',"useStock('"+starter(c,side).id+"')",'tile'):'')+list.map((g,i)=>{
- let pick=special?slots(c).map(k=>state.plan[k]).find(v=>byId.get(v.id).gun===g):gunPick(g),have=state.flow?mine(g):[],base=state.flow&&stock.get(g)
+ let pick=special?slots(c).map(k=>state.plan[k]).find(v=>byId.get(v.id).gun===g):gunPick(g),have=mine(g),base=stock.get(g)
  let s=pick?byId.get(pick.id):have[0]?.item||base||catalog.find(x=>x.gun===g)
  let label=pick?s.stock?'Padrão · Sem custo':esc(short(s))+' · '+typeName(pick.t)+' '+abbr(pick.w)
   :state.skip.includes(g)?'Pulada · escolher agora':have.length?'Já tenho · '+esc(short(have[0].x))+(have.length>1?' +'+(have.length-1):'')
@@ -208,7 +244,7 @@ function board(){
  }
  return btn(`<span class="arrow ${pick?'good':''}">${pick?'✓':'↗'}</span>${preview}<b>${esc(g)}</b><em>${label}</em>`,'openGun('+guns(c).indexOf(g)+')','tile '+(pick?'done':''))
  }).join('')}</div>${foot('board')}`
- let active=app.querySelector('.categories .on');active.parentElement.scrollLeft=active.offsetLeft-active.parentElement.offsetLeft
+ showCategory()
 }
 function openGun(i){
  gun=guns(state.cat)[i];filter=0
@@ -227,7 +263,6 @@ function useMine(i){
  selected={id:x.id,w,t};pick()
 }
 function quickChoices(){
- if(!state.flow)return ''
  const base=stock.get(gun),have=mine(gun)
  if(!base&&!have.length)return ''
  return `<div class="quick"><small>DISPONÍVEL SEM COMPRA</small><div class="options">${base?btn(image(base)+'<div><b>Padrão</b><span>Usar padrão →</span></div>',"useStock('"+base.id+"')",'option'):''}
@@ -235,6 +270,7 @@ function quickChoices(){
 }
 function skip(){if(!state.skip.includes(gun))state.skip.push(gun);save();go(0)}
 function showGun(){
+ if(itemView())return showItems()
  app.innerHTML=`<div class="flex">${btn('‹ '+(sharedGuns.has(gun)?esc(gun):cats[state.cat]),accessory(state.cat)?'models(side)':sharedGuns.has(gun)?'sharedCards()':'go(0)')}<small>CS2 / ${accessory(state.cat)?sideName(state.cat,side):esc(gun)+(sharedGuns.has(gun)?' · '+side:'')}</small></div>
  <h1>${esc(gun)}</h1>${quickChoices()}<div class="skin-tools"><nav id="types"></nav><input id="query" type="search" placeholder="Buscar skin…" oninput="listSkins()">
  <label class="sort-bar">Ordenar por <select id="skinOrder" onchange="changeOrder(this.value)">
@@ -255,7 +291,9 @@ function changeOrder(order){
  save()
  listSkins()
 }
-const rarityScale=['Consumer Grade','Industrial Grade','Mil-Spec Grade','Restricted','Classified','Covert','Extraordinary','Contraband']
+const rarityScale=['Consumer Grade','Industrial Grade','Mil-Spec Grade','Restricted','Classified','Covert','Base Grade','Highlight Base Grade','High Grade','Remarkable','Exotic','Distinguished','Exceptional','Superior','Master','Extraordinary','Contraband']
+// The same purple is "Restricted" on skins and "Remarkable" on stickers.
+const rarityTag=x=>`<span class="rarity" style="background:${x.color};color:${x.color==='#8847ff'?'white':'black'}">${x.rarity}</span>`
 function byCost(x,t){
  return x.wear.map(w=>market(x,w,t)).filter(k=>price(k)!=null).sort((a,b)=>price(a)-price(b))
 }
@@ -295,6 +333,6 @@ function listSkins(){
   direction*(values.get(a)-values.get(b))||short(a).localeCompare(short(b),'pt-BR'))
  const chosen=new Set(Object.values(state.plan).map(v=>v.id))
  $('sources').textContent='≈ '+sources()
- $('list').innerHTML=list.map(s=>btn(`${chosen.has(s.id)?'<span class="arrow good">✓</span>':''}<b>${esc(short(s))}</b><span class="rarity" style="background:${s.color};color:${s.rarity==='Restricted'?'white':'black'}">${s.rarity}</span>${bigImage(s)}${(filter?[t]:s.types).map(v=>`<span class="range ${typeClass(v)}">${typeName(v)} · ${priceRange(s,v)}</span>`).join('')}`,"openSkin('"+s.id+"')",'tile '+(chosen.has(s.id)?'done':''))
+ $('list').innerHTML=list.map(s=>btn(`${chosen.has(s.id)?'<span class="arrow good">✓</span>':''}<b>${esc(short(s))}</b>${rarityTag(s)}${bigImage(s)}${(filter?[t]:s.types).map(v=>`<span class="range ${typeClass(v)}">${typeName(v)} · ${priceRange(s,v)}</span>`).join('')}`,"openSkin('"+s.id+"')",'tile '+(chosen.has(s.id)?'done':''))
  ).join('')||'<p>Nenhuma skin encontrada.</p>'
 }

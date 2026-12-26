@@ -159,3 +159,39 @@ test('cache por mercado, concorrência e retenção da última versão válida',
  assert.equal(next.feeds.skinport.updated,8)
 })
 
+const goods=require('../public/items.json')
+test('itens novos têm ids, nomes, lados e versões coerentes',()=>{
+ for(const k of ['id','name'])assert.equal(new Set([...skins,...goods].map(x=>x[k])).size,skins.length+goods.length)
+ const agents=goods.filter(x=>x.category==='Agents')
+ assert(agents.length>=63&&agents.every(x=>['CT','TR'].includes(x.team)&&x.faction&&x.label!==x.faction))
+ const kit=goods.find(x=>x.name==='Music Kit | Daniel Sadowski, Crimson Assault')
+ assert.deepEqual(kit.types.map(t=>market(kit,'',t)),['Music Kit | Daniel Sadowski, Crimson Assault','StatTrak™ Music Kit | Daniel Sadowski, Crimson Assault'])
+ assert(goods.every(x=>x.label&&x.img&&x.wear[0]===''&&x.types.length))
+})
+test('gerador de itens junta kits e recusa nomes repetidos',()=>{
+ const {build}=require('../scripts/items.cjs')
+ const x=(id,name,more)=>({id,name,market_hash_name:name,image:'https://example.test/a.png',...more})
+ const sources=()=>({agents:[x('a','Two | Words | Elite',{team:{name:'Terrorist'}})],stickers:[x('s','Sticker | A',{effect:'Other'}),{id:'z',name:'Sem mercado',image:''}],
+  crates:[x('c','C')],keychains:[x('k','Charm | K')],patches:[x('p','Patch | P')],graffiti:[x('g','Sealed Graffiti | G')],collectibles:[x('o','O',{type:'Pin'})],
+  music_kits:[x('m_st','StatTrak™ Music Kit | M'),x('m','Music Kit | M'),x('n_st','StatTrak™ Music Kit | N')],tools:[{id:'t',name:'Name Tag',image:''},{id:'u',name:'Storage Unit',image:''}]})
+ const items=build(sources())
+ assert.deepEqual(items.filter(i=>i.category==='MusicKits').map(i=>[i.name,i.types]),[['Music Kit | M',['','StatTrak™']],['Music Kit | N',['StatTrak™']]])
+ assert.deepEqual([items[0].label,items[0].team,items[0].faction],['Two | Words','TR','Elite'])
+ assert.deepEqual(items.filter(i=>i.category==='Tools').map(i=>i.name),['Name Tag'])
+ const repeated=sources();repeated.patches.push(x('p2','Patch | P'))
+ assert.throws(()=>build(repeated),/Repetido/)
+})
+test('quantidade desconta o que já existe e cada unidade cobre uma entrada',()=>{
+ const run=(plan,qty,value=10)=>calculate(plan,[{name:'A',qty}],{},0,()=>value)
+ let t=run({a:{key:'A',qty:4}},1)
+ assert.deepEqual([t.total,t.due,t.count,t.rows[0]],[40,30,0,{have:1,buy:3}])
+ t=run({a:{key:'A',qty:2}},5)
+ assert.deepEqual([t.due,t.count],[0,1])
+ t=run({a:{key:'A',qty:3}},0,null)
+ assert.deepEqual([t.missing,t.unknown],[1,1])
+ t=run({a:{key:'A'},b:{key:'A',qty:2}},1)
+ assert.deepEqual([t.total,t.due,t.count],[30,20,1])
+ // Extra units stay available for a planned sale; reserved ones do not.
+ assert.equal(calculate({a:{key:'A',qty:2}},[{name:'A',qty:3}],{A:7},0,()=>10).credit,7)
+ assert.equal(calculate({a:{key:'A',qty:3}},[{name:'A',qty:3}],{A:7},0,()=>10).credit,0)
+})

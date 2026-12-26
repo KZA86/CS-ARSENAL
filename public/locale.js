@@ -44,7 +44,7 @@ function welcome(){
  const option=(v,text,current)=>`<option value="${v}" ${current===v?'selected':''}>${esc(text)}</option>`
  const profile=inventory.profile
  const login=startup.open&&$('login')?$('login').value:profile
- startup.innerHTML=`<div class="flex"><small>/// ARSENAL</small><button id="dismiss" class="right" aria-label="Fechar" onclick="startup.close()">✕</button></div>
+ startup.innerHTML=`<div class="flex"><small><svg viewBox="34 42 188 170" aria-hidden="true"><path fill="currentColor" d="M128 42L34 212H63L128 94.4L180.3 189H107.7L95 212H222Z"/></svg> ARSENAL</small><button id="dismiss" class="right" aria-label="Fechar" onclick="startup.close()">✕</button></div>
  <h1 id="welcomeTitle">${profile?'Seu perfil Steam':'Conecte seu inventário'}</h1>
  <p>${profile?esc(profile)+' · '+sum(inventory.items).qty+' itens · '+inventory.date:'Cole o link do perfil público, o SteamID64 ou o ID personalizado.'}</p>
  <form id="connect" class="flex"><input id="login" required autocomplete="off" placeholder="Link Steam ou SteamID64" value="${esc(login)}"></form>
@@ -83,7 +83,7 @@ async function reviewProfile(){
     const fresh=await api('confirm',{token:data.token})
     if((fresh.steamId||fresh.profile)!==(inventory.steamId||inventory.profile)&&fresh.profile!==inventory.profile)state.sales={}
     for(let k of Object.keys(state.sales))if(!fresh.items.some(x=>x.name===k&&x.qty===inventory.items.find(i=>i.name===k)?.qty))delete state.sales[k]
-    inventory=fresh;applyLocale();save();go(1);welcome()
+    inventory=fresh;regroup();applyLocale();save();go(1);welcome()
     $('review').textContent=tr('Inventário atualizado')
    }catch(e){$('login').oninput();area.textContent=tr(e.message)}
   }
@@ -92,7 +92,44 @@ async function reviewProfile(){
 }
 
 // Keep Steam market names and data keys stable across languages.
-const phrases=`Cópia do plano|Plan copy|Copia del plan
+const phrases=`Agentes|Agents|Agentes
+Agente CT|CT agent|Agente CT
+Agente TR|T agent|Agente T
+Agente|Agent|Agente
+Adesivos|Stickers|Pegatinas
+Adesivo|Sticker|Pegatina
+Caixas e cápsulas|Cases and capsules|Cajas y cápsulas
+Caixa ou cápsula|Case or capsule|Caja o cápsula
+Chaveiros|Charms|Colgantes
+Chaveiro|Charm|Colgante
+Patches|Patches|Parches
+Kit de música|Music kit|Kit de música
+Grafite|Graffiti|Grafiti
+Pins e passes|Pins and passes|Pines y pases
+Pin ou passe|Pin or pass|Pin o pase
+Utilitários|Tools|Utilidades
+Utilitário|Tool|Utilidad
+Outros itens|Other items|Otros artículos
+Raridade|Rarity|Rareza
+Facção|Faction|Facción
+Acabamento|Finish|Acabado
+Equipe|Team|Equipo
+Jogador|Player|Jugador
+Campeonato|Tournament|Torneo
+Cápsula|Capsule|Cápsula
+Tipo|Type|Tipo
+Versão|Version|Versión
+Preço|Price|Precio
+Preço mínimo|Lowest price|Precio mínimo
+Preço máximo|Highest price|Precio máximo
+Buscar item…|Search items…|Buscar artículo…
+Mostrar mais|Show more|Mostrar más
+Usar este|Use this|Usar este
+Ver preços|View prices|Ver precios
+Quantidade|Quantity|Cantidad
+Quantidade inválida. Use um número de 1 a 999.|Invalid quantity. Enter a number from 1 to 999.|Cantidad no válida. Usa un número del 1 al 999.
+Tenho|Own|Tengo
+Cópia do plano|Plan copy|Copia del plan
 Importar cópia…|Import copy…|Importar copia…
 Baixe uma cópia para guardar ou levar a outro computador. Ao importar, você revisa as mudanças antes de aplicar.|Download a copy to keep or move to another computer. When importing, you review the changes before applying them.|Descarga una copia para guardarla o llevarla a otro equipo. Al importar, revisas los cambios antes de aplicarlos.
 Consulta Steam|Steam quote|Consulta de Steam
@@ -216,11 +253,8 @@ Facas|Knives|Cuchillos
 Luvas|Gloves|Guantes
 Faca|Knife|Cuchillo
 Equipamento|Equipment|Equipo
-MONTAGEM GUIADA|GUIDED SETUP|CONFIGURACIÓN GUIADA
 SIMULADOR|SIMULATOR|SIMULADOR
 Escolha uma arma|Choose a weapon|Elige un arma
-Modo guiado|Guided mode|Modo guiado
-Montar passo a passo|Guided setup|Configurar paso a paso
 Avançar para|Next up|Continuar a
 Revisar plano|Review plan|Revisar plan
 Escolha o lado|Choose a side|Elige un bando

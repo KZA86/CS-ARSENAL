@@ -1,10 +1,12 @@
 function openSkin(id,w,t){
  const x=byId.get(id),old=state.plan[target(x)]
- if(!w&&old?.id===id&&page!==1){w=old.w;t=old.t}
+ if(!w&&t===undefined&&old?.id===id&&page!==1){w=old.w;t=old.t}
  if(page===0&&filter&&t===undefined)t=variantFilters[filter]
- if(!x.types.includes(t))t=''
+ if(!x.types.includes(t))t=x.types[0]
  if(!x.wear.includes(w))w=x.wear.includes('Field-Tested')?'Field-Tested':x.wear[0]
- selected={id,w,t};matrix()
+ selected={id,w,t}
+ if(extras[x.category])selected.qty=old?.qty||1
+ matrix()
 }
 function selectCell(i,j){
  const x=byId.get(selected.id)
@@ -18,11 +20,11 @@ function matrix(){
  dialog(`<div class="flex">${bigImage(x)}<div><small>${esc(x.gun)}</small><h2>${esc(short(x))}</h2></div>${closeBtn()}</div>
 
  ${marketTable(x,w,t)}
- <p><b>${t||'Normal'} · ${w||'Padrão'}</b> · ${source(key)} ${owned(key)?' · ✓ Já tenho':''}</p>
+ <p><b>${x.label?itemDetail(x,t):(t||'Normal')+' · '+(w||'Padrão')}</b> · ${source(key)} ${owned(key)?' · ✓ Já tenho':''}</p>
  ${quoteStats(key)}
  <a target="_blank" rel="noopener" href="https://steamcommunity.com/market/listings/730/${encodeURIComponent(key)}">Mercado ↗</a>
- <p id="feedback"></p>
- <footer><b>${pretty(key)}</b>${btn('Preço manual','manualPrice()')}${btn(outdated(quotes[key])?'Consultar novamente':'Consultar Steam','refreshQuote(this)')}${hasSides(x)?btn('Escolher lado →','confirmSide()','cta'):btn(state.plan[target(x)]?'Atualizar escolha →':'Adicionar ao plano →','pick()','cta')}</footer>`)
+ <p id="feedback" role="status"></p>
+ <footer><b>${pretty(key)}</b>${extras[x.category]?`<label>Quantidade <input class="qty" id="qty" type="number" min="1" max="999" value="${esc(selected.qty)}" oninput="selected.qty=this.value"></label>`:''}${btn('Preço manual','manualPrice()')}${btn(outdated(quotes[key])?'Consultar novamente':'Consultar Steam','refreshQuote(this)')}${hasSides(x)?btn('Escolher lado →','confirmSide()','cta'):btn(state.plan[target(x)]?'Atualizar escolha →':'Adicionar ao plano →','pick()','cta')}</footer>`)
 }
 function confirmSide(){
  const x=byId.get(selected.id),initial=page===2&&state.plan[planGroup(x)+':both']?.id===x.id?'both':side
@@ -33,6 +35,8 @@ function confirmSide(){
  <div class="teams">${[side,side==='CT'?'TR':'CT','both'].map(t=>`<label><input type="radio" name="team" value="${t}" ${t===initial?'checked':''}>${t==='both'?'CT e TR':'Só '+t}</label>`).join('')}</div>
  <footer>${selected.stock?btn('Cancelar','modal.close()'):btn('‹ Voltar aos preços','matrix()')}${btn('Confirmar lado',"pick(modal.querySelector('input:checked').value)",'cta right')}</footer>`)
 }
+// Items without wear show their version only when there is a choice.
+const itemDetail=(x,t)=>t||x.types.length>1?t||'Normal':x.rarity
 function currentKey(){return selected.stock?selected.id:market(byId.get(selected.id),selected.w,selected.t)}
 function manualPrice(){
  const key=currentKey()
@@ -49,7 +53,8 @@ function saveManual(){
  else return $('feedback').textContent='Informe um preço positivo.'
  save();matrix();refreshView()
 }
-function refreshView(){if(page===0&&$('query')){listSkins();app.querySelector('.dock').outerHTML=foot('skins')}else render()}
+const refreshList=()=>itemView()?listItems():listSkins()
+function refreshView(){if(page===0&&$('query')){refreshList();app.querySelector('.dock').outerHTML=foot('skins')}else render()}
 async function refreshQuote(b,index){
  const key=index==null?currentKey():inventory.items[index].name
  if(updating){$('feedback').textContent=tr('Consultas')+' · '+queueMessage;return}
@@ -63,18 +68,32 @@ async function refreshQuote(b,index){
 function pick(equipSide=side){
  let x=byId.get(selected.id)
  let dest=target(x)
+ if(extras[x.category]){
+  selected.qty=Number(selected.qty)
+  if(!validQty(selected.qty))return $('feedback').textContent='Quantidade inválida. Use um número de 1 a 999.'
+ }
  const choice={...selected,key:currentKey()},before=reservedQty(currentKey())
  if(hasSides(x))equipAccessory(state.plan,choice,equipSide,planGroup(x))
  else state.plan[dest]=choice
  if(reservedQty(currentKey())>before)delete state.sales[currentKey()]
  state.skip=state.skip.filter(g=>g!==x.gun)
  save();modal.close()
- if(page!==0)refreshView()
+ if(page!==0||extras[x.category])refreshView()
  else if(sharedGuns.has(x.gun)&&equipSide!=='both')sharedCards()
  else go(0)
  toast(x.gun+' · '+short(x)+' no plano')
 }
-function reservedQty(key){return Object.values(state.plan).filter(v=>v.key===key).length}
+const validQty=n=>Number.isInteger(n)&&n>=1&&n<=999
+function reservedQty(key,plan=state.plan){return Object.values(plan).reduce((n,v)=>n+(v.key===key?v.qty||1:0),0)}
+function setQty(i,value){
+ const v=Object.values(state.plan)[i],n=Number(value)
+ if(!validQty(n))toast('Quantidade inválida. Use um número de 1 a 999.')
+ else{
+  if(n>v.qty)delete state.sales[v.key]
+  v.qty=n;save()
+ }
+ showPlan()
+}
 function editPlanItem(i){
  const [k,v]=Object.entries(state.plan)[i],x=byId.get(v.id)
  if(hasSides(x))side=k.endsWith(':TR')?'TR':'CT'
@@ -88,11 +107,12 @@ function showPlan(){
  ${t.missing?`<p class="warn">${t.missing} sem cotação. O valor restante é parcial. Clique na skin para consultar ou informar o preço.</p>`:''}
  <p>${t.count} de ${rows.length} disponíveis · Até duas facas e dois pares de luvas</p>
  ${rows.map(([g,v],i)=>{
- let x=byId.get(v.id),other=inventory.items.find(y=>byName.get(y.name)?.x.gun===x.gun)
- let has=(inventory.items.find(y=>y.name===v.key)?.qty||0)>rows.slice(0,i).filter(([,a])=>a.key===v.key).length
+ let x=byId.get(v.id),other=!x.label&&inventory.items.find(y=>byName.get(y.name)?.x.gun===x.gun)
+ const {have,buy}=t.rows[i],has=!buy,unit=price(v.key)
  let label=hasSides(x)?(g.endsWith(':both')?'CT e TR':g.split(':')[1]||'Sem lado')+' · ':''
  if(x.stock)return `<div class="row">${image(x)}<b>${label+esc(x.name)}</b><span class="right good">✓ Padrão do jogo</span><b>${money(0)}</b>${btn('Retirar','removePick('+i+')')}</div>`
- return `<div class="row">${image(x)}<div><b>${label+esc(x.name)}</b><span>${v.t||'Normal'} · ${v.w||'Padrão'}</span></div><span class="right ${has?'good':''}">${has?'✓ Já tenho':other?'Trocar versão ou skin':'Comprar'}</span>${btn(pretty(v.key)+' ↗','editPlanItem('+i+')')}${btn('Retirar','removePick('+i+')')}</div>`
+ if(v.qty)return `<div class="row">${image(x)}<div><b>${esc(v.key)}</b><label><input class="qty" type="number" min="1" max="999" aria-label="Quantidade" value="${v.qty}" onchange="setQty(${i},this.value)"> <span>× ${pretty(v.key)}</span></label></div><span class="right ${has?'good':''}">${has?'✓ Já tenho':(have?'Tenho '+have+' · ':'')+'Comprar '+buy}</span>${btn((unit==null?pretty(v.key):mark(v.key)+money(unit*v.qty))+' ↗','editPlanItem('+i+')')}${btn('Retirar','removePick('+i+')')}</div>`
+ return `<div class="row">${image(x)}<div><b>${label+esc(x.name)}</b><span>${x.label?'Agente '+x.team+' · '+x.rarity:(v.t||'Normal')+' · '+(v.w||'Padrão')}</span></div><span class="right ${has?'good':''}">${has?'✓ Já tenho':other?'Trocar versão ou skin':'Comprar'}</span>${btn(pretty(v.key)+' ↗','editPlanItem('+i+')')}${btn('Retirar','removePick('+i+')')}</div>`
  }).join('')||'<p>Escolha sua primeira skin no Simulador para começar.</p>'}
  <details><summary>Como os valores são calculados</summary><p>O custo de compra exclui apenas itens iguais em skin, desgaste e versão. Aporte desconta o saldo e as vendas previstas de itens extras. As vendas são estimativas. Se já recebeu, remova a previsão antes de incluir o dinheiro no saldo.</p><p>${sources()}</p></details>${foot()}`
 }
@@ -105,12 +125,12 @@ function sum(items){
 }
 function include(i,on){let set=new Set(state.include);on?set.add(groups[i]):set.delete(groups[i]);state.include=[...set];save();showInventory()}
 let visualFilter='Tudo',inventorySearch=''
-const viewOptions=['Tudo','Skins',...Object.values(cats),'Caixas','Adesivos soltos','Grafites','Grafites lacrados','Grafites abertos','Kits de música','Medalhas e moedas','Outros']
+const viewOptions=['Tudo','Skins',...Object.values(cats),'Caixas','Adesivos soltos','Chaveiros','Patches','Grafites','Grafites lacrados','Grafites abertos','Kits de música','Medalhas e moedas','Outros']
 function matchesGroup(item,group){
  if(group==='Tudo'||item.group===group)return true
  if(group==='Grafites')return item.group.startsWith('Grafites ')
  const skin=byName.get(item.name)?.x
- return !!skin&&(group==='Skins'||cats[skin.category]===group)
+ return !!skin&&!skin.label&&(group==='Skins'||cats[skin.category]===group)
 }
 function clearView(){visualFilter='Tudo';inventorySearch='';showInventory()}
 function showInventory(){
@@ -133,7 +153,7 @@ function inventoryList(){
  $('visibleCount').textContent='Exibindo '+visible.reduce((n,{x})=>n+x.qty,0)+' de '+sum(inventory.items).qty+' itens'
  $('items').innerHTML=visible.sort((a,b)=>Number(b.x.group==='Skins')-Number(a.x.group==='Skins')).map(({x,i})=>{
  let v=byName.get(x.name)
- return btn(`<span style="color:${x.color}">${esc(x.group)}</span><span class="arrow">${x.qty>1?'× '+x.qty:'↗'}</span>${image(x)}<b>${esc(v?v.x.name:x.name)}</b><span>${v?(v.t||'Normal')+' · '+abbr(v.w):''}</span><b>${x.market?pretty(x.name)+(x.qty>1?(lang==='en-US'?' each':' / un.'):''):'Sem mercado'}</b>${state.sales[x.name]?'<span class="good">Venda prevista</span>':''}`,'inventoryItem('+i+')','tile')
+ return btn(`<span style="color:${x.color}">${esc(x.group)}</span><span class="arrow">${x.qty>1?'× '+x.qty:'↗'}</span>${image(x)}<b>${esc(v&&!v.x.label?v.x.name:x.name)}</b><span>${v&&!v.x.label?(v.t||'Normal')+' · '+abbr(v.w):''}</span><b>${x.market?pretty(x.name)+(x.qty>1?(lang==='en-US'?' each':' / un.'):''):'Sem mercado'}</b>${state.sales[x.name]?'<span class="good">Venda prevista</span>':''}`,'inventoryItem('+i+')','tile')
  }).join('')||'<p>Nenhum item encontrado.</p>'
 }
 function inventoryItem(i){
@@ -142,7 +162,7 @@ function inventoryItem(i){
  ${x.market?quoteStats(x.name):''}<p id="feedback"></p>
  ${x.market&&x.qty>reserved?`<details open><summary>Simular venda</summary><p>Informe quanto espera receber, já descontadas as taxas, pelo conjunto que pretende vender (até ${x.qty-reserved} un.). Nenhuma venda é feita aqui.</p>
  <input id="sale" style="width:130px" placeholder="${currency} ${tr('líquido')}" value="${state.sales[x.name]?inputMoney(state.sales[x.name]):''}"></details>`:reserved?'<p>Este item está no plano. Uma venda prevista dele não reduz o aporte.</p>':''}
- <footer>${x.market&&x.qty>reserved?`${btn('Prever venda','saleItem('+i+')')}${btn('Manter','saleItem('+i+',true)')}`:''}${x.market?btn(outdated(quotes[x.name])?'Consultar novamente':'Consultar Steam','refreshQuote(this,'+i+')',v?'':'cta right'):''}${v?btn('Ver preços por desgaste ↗','compareOwned('+i+')','cta'):''}</footer>`)
+ <footer>${x.market&&x.qty>reserved?`${btn('Prever venda','saleItem('+i+')')}${btn('Manter','saleItem('+i+',true)')}`:''}${x.market?btn(outdated(quotes[x.name])?'Consultar novamente':'Consultar Steam','refreshQuote(this,'+i+')',v?'':'cta right'):''}${v?btn(v.x.label?'Ver preços ↗':'Ver preços por desgaste ↗','compareOwned('+i+')','cta'):''}</footer>`)
 }
 function compareOwned(i){let v=byName.get(inventory.items[i].name);openSkin(v.x.id,v.w,v.t)}
 function saleItem(i,clear){
@@ -183,13 +203,15 @@ function readPlanCopy(data){
    const sides=x.stock&&accessory(x.category)?[stockSide(x.id)]:['CT','TR','both']
    if(!sides.some(side=>k===group+':'+side))invalid()
    shared.add(group)
-  }else if(k!==x.gun)invalid()
+  }else if(k!==target(x))invalid()
+  const {qty}=v
+  if(extras[x.category]?!validQty(qty):qty!==undefined)invalid()
   if(x.stock){
    if(v.key!==x.id||v.w!==''||v.t!=='')invalid()
    plan[k]={id:x.id,w:'',t:'',stock:true,key:x.id}
   }else{
    if(!x.wear.includes(v.w)||!x.types.includes(v.t)||v.key!==market(x,v.w,v.t))invalid()
-   plan[k]={id:x.id,w:v.w,t:v.t,key:v.key}
+   plan[k]={id:x.id,w:v.w,t:v.t,key:v.key,...(qty&&{qty})}
   }
  }
  if(skipped.length&&!Object.keys(plan).length)invalid()
@@ -213,7 +235,7 @@ function importPlan(){
   }
   if(!modal.open||!$('copyError'))return
   const now=state.plan,next=copy.plan,keys=[...new Set([...Object.keys(now),...Object.keys(next)])]
-  const added=keys.filter(k=>next[k]&&!now[k]).length,removed=keys.filter(k=>now[k]&&!next[k]).length,changed=keys.filter(k=>now[k]&&next[k]&&now[k].key!==next[k].key).length
+  const added=keys.filter(k=>next[k]&&!now[k]).length,removed=keys.filter(k=>now[k]&&!next[k]).length,changed=keys.filter(k=>now[k]&&next[k]&&(now[k].key!==next[k].key||now[k].qty!==next[k].qty)).length
   pendingCopy=copy
   dialog(`<div class="flex"><small>O PLANO · IMPORTAR CÓPIA</small>${closeBtn()}</div><h2>Revisar cópia</h2>
   <p>A cópia substitui o plano atual.</p>
@@ -230,7 +252,7 @@ function applyPlanCopy(){
  const previous=state.plan
  state.plan=plan;state.manual={...state.manual,...manual};if(balance!=null)state.balance=balance
  for(const k of Object.keys(state.sales)){
-  if(reservedQty(k)>Object.values(previous).filter(v=>v.key===k).length)delete state.sales[k]
+  if(reservedQty(k)>reservedQty(k,previous))delete state.sales[k]
  }
  const guns=new Set(Object.values(plan).map(v=>byId.get(v.id).gun))
  state.skip=state.skip.filter(g=>!guns.has(g))

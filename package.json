@@ -4,7 +4,7 @@
   "scripts": {
     "start": "node server.cjs",
     "test": "node --test tests/unit.cjs",
-    "test:ui": "node tests/browser.cjs && node tests/locale.cjs",
+    "test:ui": "node tests/browser.cjs && node tests/locale.cjs && node tests/items.cjs",
     "screenshots": "node scripts/screenshots.cjs"
   },
   "devDependencies": {

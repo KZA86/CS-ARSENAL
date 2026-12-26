@@ -1,5 +1,7 @@
 [Português](README.md)
 
+<img src="public/icon.png" width="64" alt="Arsenal logo">
+
 # Arsenal: CS2 skin and loadout planner
 
 Plan your CS2 loadout, compare prices and see how much you still need to spend after accounting for the skins you own.
@@ -15,6 +17,12 @@ The screenshots use a fictional profile and sample prices.
 Pick a weapon, choose a skin and wear level, then return to the grid to continue. You can keep the default, use a skin you own or skip the weapon. For knives, gloves and shared weapons, choose a skin for each side or use one on both teams and count it once.
 
 ![Choosing a Glock-18, checking prices and adding it to the plan](docs/img/en/fluxo.gif)
+
+### Agents, stickers and other items
+
+Pick one agent for CT and one for T, or keep the default models. Under **Other items**, browse stickers, cases, capsules, charms, patches, music kits, graffiti, pins and passes. Filter stickers by finish, team, player, tournament, capsule and price, and set how many of each item you want.
+
+![Choosing an agent for the CT and T sides](docs/img/en/agentes.png)
 
 ### Compare markets and versions
 
@@ -32,7 +40,7 @@ Paste a profile or inventory URL, custom ID or SteamID64 and review the preview 
 
 ### The Plan
 
-The target total includes all selections, while **Still to buy** deducts exact matches for skin, variant and wear in your inventory. Reserved funds and expected net sale proceeds reduce the amount you need to add without making any trades. Use **Plan copy** to export or import a JSON file with your selections, manual prices and reserved funds, then review changes before replacing the plan.
+The target total includes all selections, while **Still to buy** deducts exact matches for skin, variant and wear in your inventory. For items with a quantity, the plan only charges the units you are missing. Reserved funds and expected net sale proceeds reduce the amount you need to add without making any trades. Use **Plan copy** to export or import a JSON file with your selections, manual prices and reserved funds, then review changes before replacing the plan.
 
 ![Budget for four skins, including one already owned, reserved funds and expected sale proceeds](docs/img/en/plano.png)
 
@@ -54,7 +62,7 @@ Choose English, Portuguese or Spanish and set your currency using the header but
 
 You need Windows, Node.js 26 with npm and `curl.exe` available in your terminal.
 
-Open `Arsenal.cmd`. The first time, it adds an **Arsenal CS2** shortcut with the app logo to your desktop, ready for the next times. If you prefer the terminal, run these commands in the project directory.
+Open `Arsenal.exe`, the file with the green A. It is not digitally signed, so Windows may show a warning the first time: choose **More info**, then **Run anyway**. Its source is in [scripts/Arsenal.cs](scripts/Arsenal.cs). If Windows blocks the file or you prefer the terminal, run these commands in the project directory.
 
 ```sh
 npm install
@@ -73,7 +81,7 @@ Arsenal only reads public inventories. It sends the identifier you enter to Stea
 
 ## Data sources
 
-- [ByMykel CSGO-API](https://github.com/ByMykel/CSGO-API) supplies the catalog. Valuation uses the Steam market name and does not add premiums for float, pattern, phase or applied stickers.
+- [ByMykel CSGO-API](https://github.com/ByMykel/CSGO-API) supplies the catalog. To refresh agents, stickers and other items, run `node scripts/items.cjs`. Valuation uses the Steam market name and does not add premiums for float, pattern, phase or applied stickers.
 - [CSGOTrader](https://csgotrader.app/prices/) supplies USD reference files. The server checks for updates at launch at most once every 24 hours or on demand. If a source fails or returns older data, Arsenal keeps its last valid copy. Check the provider’s terms before reusing the data.
 - [Steam Community Market](https://steamcommunity.com/market/) supplies the lowest listing, median and volume when available, subject to the [Steam Subscriber Agreement](https://store.steampowered.com/subscriber_agreement/) and rate limits. Individual quotes show a warning after seven days. Manual prices take priority, followed by individual Steam quotes and the selected reference market.
 - [ExchangeRate-API](https://www.exchangerate-api.com/) provides exchange rates with [attribution and local caching](https://www.exchangerate-api.com/docs/free). Territory codes come from [Unicode CLDR](CLDR-LICENSE.txt). Arsenal stores market prices in USD and converts them for display. It stores reserved funds, sales, individual quotes and manual prices in Brazilian centavos.
@@ -89,8 +97,8 @@ Steam Wallet funds cannot be withdrawn. Other markets charge their own fees, so 
 
 ## Tests
 
-After `npm install`, run `npm test` and `npm run test:ui`. UI tests use Chrome, Playwright and in-memory SQLite on ports 49387 and 49388. To regenerate screenshots and GIFs in both languages, run `npm install --no-save sharp`, then `npm run screenshots`. The script uses port 49482, fictional data and offline markets.
+After `npm install`, run `npm test` and `npm run test:ui`. UI tests use Chrome, Playwright and in-memory SQLite on ports 49387, 49388 and 49389. To regenerate screenshots and GIFs in both languages, run `npm install --no-save sharp`, then `npm run screenshots`. The script uses port 49482, fictional data and offline markets.
 
 ## License
 
-Arsenal’s code is covered by the [MIT License](LICENSE). The catalog follows the [ByMykel CSGO-API license](https://github.com/ByMykel/CSGO-API#license). Steam/Valve thumbnails are excluded from Arsenal’s MIT license. The app downloads prices and exchange rates at runtime. The repository does not distribute those providers’ data files.
+Arsenal’s code is covered by the [MIT License](LICENSE). The catalog follows the [ByMykel CSGO-API license](https://github.com/ByMykel/CSGO-API#license). Steam/Valve thumbnails and the CT and T emblems are excluded from Arsenal’s MIT license. The app downloads prices and exchange rates at runtime. The repository does not distribute those providers’ data files.

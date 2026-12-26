@@ -16,6 +16,7 @@ p{margin:0;max-width:62ch}
 .hero :focus-visible{outline-color:var(--ink)}
 .top{display:flex;align-items:center;gap:26px;padding:24px 0;font-weight:600}
 .brand{font:italic 800 25px Arial,sans-serif;letter-spacing:-1px;margin-right:auto;text-decoration:none}
+.brand svg{height:.8em;margin-right:.12em}
 .intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,6vw,84px);align-items:center;padding-top:clamp(20px,4vw,52px)}
 h1{font-size:clamp(3rem,7.4vw,6rem);line-height:.92;letter-spacing:-.015em}
 .intro p{font-size:1.16rem;margin-top:26px;max-width:46ch}

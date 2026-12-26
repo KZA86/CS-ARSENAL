@@ -1,5 +1,7 @@
 [English](README.en.md)
 
+<img src="public/icon.png" width="64" alt="Logo do Arsenal">
+
 # Arsenal: planejador de skins e preços de CS2
 
 Monte seu inventário de CS2, compare preços e veja quanto falta investir depois de descontar as skins que você já tem.
@@ -15,6 +17,12 @@ As imagens usam um perfil fictício e preços de demonstração.
 Escolha uma arma, selecione a skin e o desgaste e volte à grade para continuar. Você pode manter o modelo padrão, usar uma skin do inventário ou pular a arma. Para facas, luvas e armas compartilhadas, escolha uma skin por lado ou use a mesma em CT e TR pagando uma vez.
 
 ![Escolha de uma Glock-18 no Simulador, da grade até a inclusão no plano](docs/img/fluxo.gif)
+
+### Agentes, adesivos e outros itens
+
+Escolha um agente para CT e outro para TR, ou mantenha os modelos padrão. Em **Outros itens**, consulte adesivos, caixas, cápsulas, chaveiros, patches, kits de música, grafites, pins e passes. Filtre adesivos por acabamento, equipe, jogador, campeonato, cápsula e preço, e defina quantas unidades quer de cada item.
+
+![Escolha de agente para os lados CT e TR](docs/img/agentes.png)
 
 ### Comparação de mercados e versões
 
@@ -32,7 +40,7 @@ Cole o link do perfil ou do inventário, o ID personalizado ou o SteamID64 e con
 
 ### O Plano
 
-O total desejado inclui todas as escolhas, e **Falta comprar** desconta o que já existe no inventário com a mesma skin, versão e desgaste. O saldo reservado e o valor líquido de vendas previstas reduzem o aporte, sem executar transações. Em **Cópia do plano**, baixe ou importe um JSON com escolhas, preços manuais e saldo e revise as mudanças antes de substituir o plano.
+O total desejado inclui todas as escolhas, e **Falta comprar** desconta o que já existe no inventário com a mesma skin, versão e desgaste. Nos itens com quantidade, o plano cobra só as unidades que faltam. O saldo reservado e o valor líquido de vendas previstas reduzem o aporte, sem executar transações. Em **Cópia do plano**, baixe ou importe um JSON com escolhas, preços manuais e saldo e revise as mudanças antes de substituir o plano.
 
 ![Orçamento de quatro skins com uma já disponível, saldo e previsão de venda](docs/img/plano.png)
 
@@ -54,7 +62,7 @@ Use português, inglês ou espanhol e escolha a moeda pelo botão no cabeçalho.
 
 Você precisa de Windows, Node.js 26 com npm e `curl.exe` disponível no terminal.
 
-Abra `Arsenal.cmd`. Na primeira vez, ele cria na área de trabalho o atalho **Arsenal CS2**, com o logo do app, para você usar nas próximas. Se preferir o terminal, execute na pasta do projeto.
+Abra `Arsenal.exe`, o arquivo com o "A" verde. Ele não tem assinatura digital, então o Windows pode mostrar um aviso na primeira vez: clique em **Mais informações** e em **Executar assim mesmo**. O código dele está em [scripts/Arsenal.cs](scripts/Arsenal.cs). Se o Windows bloquear o arquivo ou se preferir o terminal, execute na pasta do projeto.
 
 ```sh
 npm install
@@ -73,7 +81,7 @@ O Arsenal só lê inventários públicos. O identificador informado vai à Steam
 
 ## Fontes de dados
 
-- [ByMykel CSGO-API](https://github.com/ByMykel/CSGO-API) fornece o catálogo. A avaliação usa o nome de mercado da Steam e não soma valores de float, padrão, fase ou adesivos aplicados.
+- [ByMykel CSGO-API](https://github.com/ByMykel/CSGO-API) fornece o catálogo. Para atualizar agentes, adesivos e outros itens, rode `node scripts/items.cjs`. A avaliação usa o nome de mercado da Steam e não soma valores de float, padrão, fase ou adesivos aplicados.
 - [CSGOTrader](https://csgotrader.app/prices/) fornece os arquivos de referência em USD. O servidor tenta atualizá-los ao abrir, no máximo uma vez a cada 24 horas, ou sob demanda. Se uma fonte falhar ou trouxer dados mais antigos, o app conserva a última versão válida dela. Consulte os termos da fonte antes de reutilizar os dados.
 - [Mercado da Steam](https://steamcommunity.com/market/) fornece menor anúncio, mediana e volume quando disponíveis, sujeitos aos [termos da Steam](https://store.steampowered.com/subscriber_agreement/) e limites de consulta. Uma cotação individual recebe um alerta após sete dias. A prioridade é preço manual, cotação individual e mercado de referência, nessa ordem.
 - [ExchangeRate-API](https://www.exchangerate-api.com/) fornece o câmbio com [atribuição e cache local](https://www.exchangerate-api.com/docs/free). Os códigos territoriais vêm do [Unicode CLDR](CLDR-LICENSE.txt). Preços de mercado ficam em USD e são convertidos na exibição. Saldo, vendas, cotações individuais e preços manuais ficam em centavos de real.
@@ -89,8 +97,8 @@ O saldo Steam não pode ser sacado. Os outros mercados cobram taxas próprias, e
 
 ## Testes
 
-Após `npm install`, execute `npm test` e `npm run test:ui`. A interface usa Chrome, Playwright e SQLite em memória nas portas 49387 e 49388. Para recriar as imagens e os GIFs nos dois idiomas, rode `npm install --no-save sharp` e depois `npm run screenshots`. O script usa a porta 49482, dados fictícios e mercados offline.
+Após `npm install`, execute `npm test` e `npm run test:ui`. A interface usa Chrome, Playwright e SQLite em memória nas portas 49387, 49388 e 49389. Para recriar as imagens e os GIFs nos dois idiomas, rode `npm install --no-save sharp` e depois `npm run screenshots`. O script usa a porta 49482, dados fictícios e mercados offline.
 
 ## Licença
 
-O código do Arsenal está sob a [licença MIT](LICENSE). O catálogo segue a [licença do ByMykel CSGO-API](https://github.com/ByMykel/CSGO-API#license). As miniaturas pertencem à Steam/Valve e ficam fora da licença MIT do Arsenal. O app baixa os preços e o câmbio durante o uso. Os arquivos desses provedores não são distribuídos no repositório.
+O código do Arsenal está sob a [licença MIT](LICENSE). O catálogo segue a [licença do ByMykel CSGO-API](https://github.com/ByMykel/CSGO-API#license). As miniaturas e os emblemas CT e TR pertencem à Steam/Valve e ficam fora da licença MIT do Arsenal. O app baixa os preços e o câmbio durante o uso. Os arquivos desses provedores não são distribuídos no repositório.

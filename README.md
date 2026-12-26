@@ -54,7 +54,7 @@ Use português, inglês ou espanhol e escolha a moeda pelo botão no cabeçalho.
 
 Você precisa de Windows, Node.js 26 com npm e `curl.exe` disponível no terminal.
 
-Abra `Iniciar.cmd` ou execute na pasta do projeto.
+Abra `Arsenal.cmd`. Na primeira vez, ele cria na área de trabalho o atalho **Arsenal CS2**, com o logo do app, para você usar nas próximas. Se preferir o terminal, execute na pasta do projeto.
 
 ```sh
 npm install

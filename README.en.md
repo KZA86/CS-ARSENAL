@@ -54,7 +54,7 @@ Choose English, Portuguese or Spanish and set your currency using the header but
 
 You need Windows, Node.js 26 with npm and `curl.exe` available in your terminal.
 
-Open `Iniciar.cmd` or run these commands in the project directory.
+Open `Arsenal.cmd`. The first time, it adds an **Arsenal CS2** shortcut with the app logo to your desktop, ready for the next times. If you prefer the terminal, run these commands in the project directory.
 
 ```sh
 npm install
